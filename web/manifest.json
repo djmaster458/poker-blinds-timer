@@ -1,6 +1,6 @@
 {
-    "name": "poker_blinds_timer",
-    "short_name": "poker_blinds_timer",
+    "name": "Poker Blinds Timer",
+    "short_name": "Blinds Timer",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

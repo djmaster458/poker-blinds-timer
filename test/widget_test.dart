@@ -1,30 +1,55 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'package:poker_blinds_timer/main.dart';
+import 'package:poker_blinds_timer/models/blind_level.dart';
+import 'package:poker_blinds_timer/models/tournament_controller.dart';
+import 'package:poker_blinds_timer/screens/timer_screen.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('shows blinds, countdown, clock and responds to keyboard', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    var now = DateTime(2026, 1, 1, 19, 45, 30);
+    final controller = TournamentController(
+      levels: const [
+        BlindLevel(smallBlind: 100, bigBlind: 200, durationMinutes: 15),
+        BlindLevel(smallBlind: 200, bigBlind: 400, durationMinutes: 15),
+      ],
+      clock: () => now,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TimerScreen(controller: controller, onOpenSettings: () {}),
+      ),
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    String text(String key) =>
+        (tester.widget(find.byKey(Key(key))) as Text).data!;
+
+    expect(text('countdown'), '15:00');
+    expect(text('smallBlind'), '100');
+    expect(text('bigBlind'), '200');
+    expect(text('wallClock'), '7:45:30 PM');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    expect(controller.isRunning, isTrue);
+    now = now.add(const Duration(seconds: 90));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(text('countdown'), '13:30');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
+    expect(text('smallBlind'), '200');
+    expect(text('bigBlind'), '400');
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    expect(controller.isRunning, isFalse);
+
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
   });
 }
